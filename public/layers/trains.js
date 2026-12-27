@@ -2,7 +2,7 @@ import { subscribe } from './feed.js';
 import { addShapeIcon, esc, SmartPopup } from '../app.js';
 import { prefs } from '../prefs.js';
 
-const POLL_MS = 60_000;
+const POLL_MS = 20_000;
 
 export class TrainsLayer {
   constructor(map) {
@@ -53,9 +53,9 @@ export class TrainsLayer {
       '/api/trains',
       POLL_MS,
       (data) => {
-        if (!data.enabled) return (this.count = 'ingen nøgle');
-        this.count = data.vehicles.length;
         this.error = data.status.startsWith('failed') ? `tog: ${data.status}` : null;
+        if (!data.enabled) return (this.count = data.status === 'no key' ? 'ingen nøgle' : null);
+        this.count = data.vehicles.length;
         map.getSource('trains').setData({
           type: 'FeatureCollection',
           features: data.vehicles.map((v) => ({
@@ -80,16 +80,17 @@ export class TrainsLayer {
   popup(e) {
     const p = e.features[0].properties;
     const nz = (v) => (v != null && v !== 'null' && v !== '' ? v : '–');
+    const at = p.nextAt && new Date(p.nextAt).toLocaleTimeString('da-DK', { timeZone: 'Europe/Copenhagen', hour: '2-digit', minute: '2-digit' });
     new SmartPopup({ offset: 10 })
       .setLngLat(e.lngLat)
       .setHTML(
         `<div class="popup"><h3>${esc(p.name)}</h3>
         <dl>
           <dt>Retning</dt><dd>${esc(nz(p.direction))}</dd>
-          <dt>Type</dt><dd>${esc(nz(p.category))}</dd>
+          ${p.planned ? `<dt>${p.waiting ? 'Holder i' : 'Næste stop'}</dt><dd>${esc(p.next)}, ${p.waiting ? 'afgang' : 'ankomst'} ${at}</dd>` : `<dt>Type</dt><dd>${esc(nz(p.category))}</dd>`}
           <dt>Operatør</dt><dd>${esc(nz(p.operator))}</dd>
-          <dt>Forsinkelse</dt><dd>${p.delay && p.delay !== 'null' ? `${p.delay} min` : 'til tiden / ukendt'}</dd>
-        </dl></div>`
+          ${p.planned ? '' : `<dt>Forsinkelse</dt><dd>${p.delay && p.delay !== 'null' ? `${p.delay} min` : 'til tiden / ukendt'}</dd>`}
+        </dl>${p.planned ? '<p>Placeret efter køreplanen. Forsinkelser er ikke med.</p>' : ''}</div>`
       )
       .addTo(this.map);
   }

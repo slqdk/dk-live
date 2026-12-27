@@ -32,10 +32,9 @@ export function getLines(since = 0) {
   return { lines: since ? lines.filter((l) => l.n > since) : lines.slice(-300), last: seq };
 }
 
-const clean = (ip) => (ip ?? '').replace(/^::ffff:/, '');
+const MAX_VISITORS = 500;
 
-export function recordVisit(req, isAdmin) {
-  const ip = clean(req.socket.remoteAddress);
+export function recordVisit(req, isAdmin, ip) {
   if (!ip) return;
   const now = Date.now();
   const isPage = !req.path.startsWith('/api/');
@@ -47,6 +46,7 @@ export function recordVisit(req, isAdmin) {
   const ua = req.get('user-agent') ?? '';
   if (ua && ua !== v.ua) v.ua = ua;
   visitors.set(ip, v);
+  if (visitors.size > MAX_VISITORS) visitors.delete([...visitors.values()].reduce((a, b) => (a.last < b.last ? a : b)).ip);
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {

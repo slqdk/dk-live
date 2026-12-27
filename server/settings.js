@@ -96,7 +96,7 @@ export function setPrefs(patch) {
 
 export const KEYS = [
   { id: 'AISSTREAM_API_KEY', label: 'AISStream (skibe)', url: 'https://aisstream.io' },
-  { id: 'REJSEPLANEN_API_KEY', label: 'Rejseplanen (tog)', url: 'https://labs.rejseplanen.dk' },
+  { id: 'REJSEPLANEN_API_KEY', label: 'Rejseplanen (tog i realtid, valgfri)', url: 'https://labs.rejseplanen.dk' },
   { id: 'TOMTOM_API_KEY', label: 'TomTom (trafiktæthed)', url: 'https://developer.tomtom.com' },
   { id: 'WINDY_API_KEY', label: 'Windy Webcams (webcams DK)', url: 'https://api.windy.com/keys' },
 ];
@@ -146,15 +146,28 @@ function ip4(ip) {
   return m ? ((+m[1] << 24) | (+m[2] << 16) | (+m[3] << 8) | +m[4]) >>> 0 : null;
 }
 
+const LOOPBACK = new Set(['127.0.0.1', '::1']);
+const plain = (ip) => (ip ?? '').trim().replace(/^::ffff:/, '');
+const allowed = (ip) => { const n = ip4(ip); return n != null && ALLOW.some((a) => (n & a.mask) === a.net); };
+const isPrivate = (ip) => LOOPBACK.has(ip) || allowed(ip) || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+
+/**
+ * The visitor's own address. Behind a reverse proxy every request comes from the proxy, which is on
+ * the home network, so what it says about the visitor counts instead. Only the last address in the
+ * header is written by the proxy; those before it are whatever the visitor sent.
+ */
+export function clientIp(req) {
+  const from = plain(req.socket.remoteAddress);
+  const passed = req.headers['x-forwarded-for'];
+  return passed && isPrivate(from) ? plain(String(passed).split(',').at(-1)) : from;
+}
+
 export function isAdmin(req) {
-  const ip = req.socket.remoteAddress ?? '';
-  if (['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)) return true;
-  const n = ip4(ip);
-  return n != null && ALLOW.some((a) => (n & a.mask) === a.net);
+  const ip = clientIp(req);
+  return LOOPBACK.has(ip) || allowed(ip);
 }
 
 export function localOnly(req, res, next) {
   if (isAdmin(req)) return next();
-  const ip = (req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
-  res.status(403).json({ error: `kun muligt fra hjemmenetværket (din adresse: ${ip})` });
+  res.status(403).json({ error: `kun muligt fra hjemmenetværket (din adresse: ${clientIp(req)})` });
 }
