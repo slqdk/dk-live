@@ -56,7 +56,7 @@ til de offentlige API'er, og de fleste lag virker helt uden nøgler.
 | Regnradar | RainViewer | nej | 2 timer bagud, 30 min. prognose |
 | Vejrudsigt | Open-Meteo | nej | Knappen **Vejr** viser udsigten for kortets midte; vælg et andet sted med "Vælg et andet sted": nu, nedbør pr. kvarter i 6 timer, time for time i 2 dage, 3 døgn |
 | Lyn | DMI lightningdata | nej | Nedslag den seneste time. API'et er åbent siden 2026; nøgle er valgfri |
-| Tog | Rejseplanen API 2.0 | gratis | Ikke-kommerciel brug, 50.000 kald/md. |
+| Tog | Rejseplanens køreplan (GTFS) | nej | Tog, S-tog, metro og letbane, placeret efter køreplanen. Forsinkelser er ikke med. Med en nøgle til Rejseplanen API 2.0 (gratis, ikke-kommerciel, 50.000 kald/md.) bruges de rigtige positioner i stedet |
 | Webcams | Autobahn + Windy + egen liste | gratis* | *Windy kræver nøgle; de tyske er fri |
 | Politi | Politi Update via Via Ritzau (RSS) | nej | Knappen **Politi**: sager fra alle 12 kredse de sidste 7 dage, fold ud for hele forløbet |
 | Strøm DK1/DK2 | Energi Data Service | nej | Produktion, CO₂, spotpris |
@@ -129,12 +129,12 @@ påkrævede.
 | --- | --- | --- |
 | `PORT` | `4200` | Port serveren lytter på |
 | `HOST` | `0.0.0.0` | `127.0.0.1` for kun denne maskine |
-| `SETTINGS_ALLOW` | tom | Netværk (CIDR, kommasepareret) der må se ⚙ og log. Loopback er altid tilladt |
+| `SETTINGS_ALLOW` | tom | Netværk (CIDR, kommasepareret) der må se ⚙ og log. Loopback er altid tilladt. Bag en reverse proxy tæller den adresse, proxyen sender videre i `X-Forwarded-For` |
 | `FLIGHTS_POLL` | `15` | Sekunder mellem opslag hos adsb.lol |
 | `ODIN_POLL` | `90` | Sekunder mellem 112-opslag |
 | `TRAFFIC_POLL` | `180` | Vejdirektoratet |
 | `AUTOBAHN_POLL` | `300` | Autobahn GmbH |
-| `TRAINS_POLL` | `60` | Rejseplanen |
+| `TRAINS_POLL` | `60` | Rejseplanen (kun med nøgle) |
 | `ENERGY_POLL` | `120` | Energi Data Service |
 | `AISSTREAM_API_KEY` | tom | Kan også sættes i appen |
 | `TOMTOM_API_KEY` | tom | — |
@@ -154,7 +154,7 @@ Alle nøgler er gratis og til privat brug. De gemmes på serveren i `server/cach
 | AISStream | <https://aisstream.io> | Skibe |
 | TomTom | <https://developer.tomtom.com> | Trafiktæthed |
 | Windy | <https://api.windy.com/keys> | Webcams i Danmark |
-| Rejseplanen | <https://labs.rejseplanen.dk> | Tog |
+| Rejseplanen | <https://labs.rejseplanen.dk> | Tog i realtid (valgfri) |
 
 Uden nøgle: DMI lyn, metObs (vind) og oceanObs (vandstand), Energi Data Service (elforbindelser) og
 Nautisk Information / Niord (navigationsadvarsler og skydeøvelser, `NIORD_BASE` i `.env` hvis
@@ -224,6 +224,7 @@ git checkout v1.0 && docker compose up -d --build
 | Fly: `HTTP 429` | adsb.lol begrænser. Sæt ⚙ → Data → "Fly – hent hvert" til 20 s |
 | Ingen flyfotos | ⚙ → Data → Kontakt er tom |
 | Ingen skibe | AISStream-nøgle mangler, eller laget er slået fra |
+| Ingen tog efter første start | Køreplanen (50 MB) hentes efter 45 sekunder. Derefter ligger den i cachen |
 | Trafiktæthed er grå | TomTom-nøglen mangler, eller kvoten for i dag er brugt. Tjek loggen (☰) |
 | ⚙ mangler | Din adresse er ikke i `SETTINGS_ALLOW` — sådan skal det være udefra |
 | Telefonen bliver varm | Slå **Animationer** fra under ⚙ → Kort |
@@ -249,6 +250,7 @@ kræves — appen gør det allerede i popups og i kortets hjørne.
 - Skibe: AISStream · skibsfotos fra Wikimedia Commons
 - Lufthavne: OurAirports (public domain) · METAR fra aviationweather.gov (NOAA)
 - Politi: Politi Update fra politikredsene, distribueret af Via Ritzau
+- Tog: Rejseplanen (køreplan fra Rejseplanen Labs)
 - Strøm: Energi Data Service (Energinet)
 - Kort: OpenFreeMap · © OpenMapTiles · © OpenStreetMap-bidragydere
 - Geokodning: Nominatim / Overpass (OpenStreetMap)

@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { log } from './bbox.js';
 import { startFlights, getFlights, setFlightsInterval } from './flights.js';
@@ -17,7 +18,7 @@ import { aircraftPhoto, shipPhoto, setContact } from './photos.js';
 import { forecast } from './forecast.js';
 import { startPolice, getPolice, policeDetail } from './police.js';
 import { stats as alarmStats, months as alarmMonths, csv as alarmCsv, setIgnore as setStatsIgnore } from './alarmstats.js';
-import { getKey, setKey, onKeyChange, describeKeys, localOnly, isAdmin, PREFS, getPrefs, setPrefs, onPrefChange } from './settings.js';
+import { getKey, setKey, onKeyChange, describeKeys, localOnly, isAdmin, clientIp, PREFS, getPrefs, setPrefs, onPrefChange } from './settings.js';
 import { getLines, getVisitors, recordVisit, forgetVisitors } from './logbook.js';
 import { log as logLine } from './bbox.js';
 import { setFlowKey, flowEnabled, flowTile } from './flow.js';
@@ -32,10 +33,23 @@ const app = express();
 app.disable('x-powered-by');
 app.use(express.json());
 app.use((req, _res, next) => {
-  recordVisit(req, isAdmin(req));
+  recordVisit(req, isAdmin(req), clientIp(req));
   next();
 });
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: 0 }));
+// The feeds are sent packed: a third to an eighth of the bytes, which counts on a phone.
+app.use('/api', (req, res, next) => {
+  if (/\bgzip\b/.test(req.get('accept-encoding') ?? '')) {
+    const plain = res.json.bind(res);
+    res.json = (body) => {
+      const text = JSON.stringify(body);
+      if (text.length < 1500) return plain(body);
+      zlib.gzip(text, { level: 5 }, (err, packed) => (err ? plain(body) : res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }).send(packed)));
+      return res;
+    };
+  }
+  next();
+});
 
 app.get('/api/flights', (_req, res) => res.json(getFlights()));
 app.get('/api/ships', (_req, res) => res.json(getShips()));
