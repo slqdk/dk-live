@@ -52,7 +52,7 @@ til de offentlige API'er, og de fleste lag virker helt uden nøgler.
 | 112-alarmer | odin.dk/112puls via beredskabsinfo.dk | nej | Position = brandstation, ikke hændelsen |
 | Trafik (DK) | Vejdirektoratet | nej | Kun statsveje |
 | Autobahn (DE) | Autobahn GmbH | nej | 14 motorveje i Slesvig-Holsten og Hamborg |
-| Trafiktæthed | TomTom Traffic Flow | gratis | Køer ligger øverst og ses også, når hele landet er på skærmen. Hentes igen hvert 10. minut. 2.500 kald/døgn på gratisniveauet |
+| Trafiktæthed | TomTom Traffic Flow | gratis | Køer ligger øverst og ses også, når hele landet er på skærmen. Hentes igen hvert 5. minut. 200.000 felter om måneden er gratis |
 | Regnradar | RainViewer | nej | 2 timer bagud, 30 min. prognose |
 | Vejrudsigt | Open-Meteo | nej | Knappen **Vejr** viser udsigten for kortets midte; vælg et andet sted med "Vælg et andet sted": nu, nedbør pr. kvarter i 6 timer, time for time i 2 dage, 3 døgn |
 | Lyn | DMI lightningdata | nej | Nedslag den seneste time. API'et er åbent siden 2026; nøgle er valgfri |
@@ -228,7 +228,7 @@ git checkout v1.0 && docker compose up -d --build
 | Ingen flyfotos | ⚙ → Data → Kontakt er tom |
 | Ingen skibe | AISStream-nøgle mangler, eller laget er slået fra |
 | Ingen tog efter første start | Køreplanen (50 MB) hentes efter 45 sekunder. Derefter ligger den i cachen |
-| Trafiktæthed er grå | TomTom-nøglen mangler, eller kvoten for i dag er brugt. Tjek loggen (☰) |
+| Trafiktæthed er grå | TomTom-nøglen mangler, eller kvoten er brugt. Tjek loggen (☰) |
 | ⚙ mangler | Din adresse er ikke i `SETTINGS_ALLOW` — sådan skal det være udefra |
 | Telefonen bliver varm | Slå **Animationer** fra under ⚙ → Kort |
 | 112-statistikken er tom | Der logges først fra den dag serveren kørte med funktionen |

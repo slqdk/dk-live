@@ -1,4 +1,4 @@
-// Traffic flow from TomTom as vector tiles (free developer key, 2,500 tile requests/day).
+// Traffic flow from TomTom as vector tiles (free developer key, 200,000 tiles a month).
 // Each road segment carries road_category and traffic_level (current speed / free-flow speed),
 // so the client can draw only motorways and colour them. Proxied so the key stays here. Tiles are
 // kept in memory: everyone with the map open shares one for three minutes, and when TomTom does not

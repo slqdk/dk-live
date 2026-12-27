@@ -8,10 +8,15 @@ import { prefs } from '../prefs.js';
 const SOURCE_LAYER = 'Traffic flow';
 const LEVEL = ['coalesce', ['get', 'traffic_level'], 1];
 const STOP = 0.35, HEAVY = 0.6, SLOW = 0.85;
+// TomTom leaves most queues out of the coarser tiles. Of 202 places with a queue on 27 December, zoom 7
+// had 198, zoom 6 had 89 and zoom 5 had 45. So nothing coarser than 7 is used, also for the whole country.
+const COARSEST = 7;
 const ROADS = ['in', ['get', 'road_category'], ['literal', ['motorway', 'trunk']]];
+// Zoomed out, the many free trunk roads step back for the motorways and the queues.
+const FREE_OPACITY = ['interpolate', ['linear'], ['zoom'], 6, ['case', ['==', ['get', 'road_category'], 'motorway'], 0.9, 0.5], 8, 1];
 const LAYERS = ['flow', 'flow-edge', 'flow-queue'];
-// A page left open on a large screen shows about 10 tiles, and the free key allows 2,500 a day.
-const REFRESH_MS = 10 * 60_000;
+// About 10 tiles each time. The free key allows 200,000 a month, and a page that is always open uses about 85,000.
+const REFRESH_MS = 5 * 60_000;
 
 export class FlowLayer {
   constructor(map) {
@@ -31,10 +36,11 @@ export class FlowLayer {
     map.addSource('flow', {
       type: 'vector',
       tiles: [`${location.origin}/api/flow/{z}/{x}/{y}.pbf`],
-      minzoom: 5,
+      minzoom: COARSEST,
       maxzoom: 14,
       attribution: 'Traffic © TomTom',
     });
+    this.finerTiles();
     const add = (id, filter, sortKey, color) =>
       map.addLayer(
         {
@@ -44,7 +50,7 @@ export class FlowLayer {
           'source-layer': SOURCE_LAYER,
           filter: ['all', ROADS, filter],
           layout: { visibility: this.visible ? 'visible' : 'none', 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': sortKey },
-          paint: { 'line-color': color, 'line-width': this.widthExpr(id) },
+          paint: { 'line-color': color, 'line-width': this.widthExpr(id), 'line-opacity': id === 'flow' ? FREE_OPACITY : 1 },
         },
         beforeId
       );
@@ -58,6 +64,18 @@ export class FlowLayer {
       if (d.enabled) this.refresh();
     }, (err) => (this.error = `flow: ${err.message}`));
     document.addEventListener('visibilitychange', () => this.refresh());
+  }
+
+  /** Has MapLibre 4.7 draw zoom 7 tiles below zoom 7 too: it picks tiles from the size the source gives. */
+  finerTiles() {
+    const map = this.map, cache = map.style.sourceCaches.flow, add = cache._addTile;
+    Object.defineProperty(map.getSource('flow'), 'tileSize', { get: () => 512 / 2 ** Math.max(0, COARSEST - Math.floor(map.getZoom())) });
+    // The size on the screen is unchanged, and the lines get their width from this one.
+    cache._addTile = function (id) {
+      const tile = add.call(this, id);
+      tile.tileSize = 512 * id.overscaleFactor();
+      return tile;
+    };
   }
 
   widthExpr(id) {
