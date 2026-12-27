@@ -52,11 +52,11 @@ til de offentlige API'er, og de fleste lag virker helt uden nøgler.
 | 112-alarmer | odin.dk/112puls via beredskabsinfo.dk | nej | Position = brandstation, ikke hændelsen |
 | Trafik (DK) | Vejdirektoratet | nej | Kun statsveje |
 | Autobahn (DE) | Autobahn GmbH | nej | 14 motorveje i Slesvig-Holsten og Hamborg |
-| Trafiktæthed | TomTom Traffic Flow | gratis | 2.500 kald/døgn på gratisniveauet |
+| Trafiktæthed | TomTom Traffic Flow | gratis | Køer ligger øverst og ses også, når hele landet er på skærmen. Hentes igen hvert 10. minut. 2.500 kald/døgn på gratisniveauet |
 | Regnradar | RainViewer | nej | 2 timer bagud, 30 min. prognose |
 | Vejrudsigt | Open-Meteo | nej | Knappen **Vejr** viser udsigten for kortets midte; vælg et andet sted med "Vælg et andet sted": nu, nedbør pr. kvarter i 6 timer, time for time i 2 dage, 3 døgn |
 | Lyn | DMI lightningdata | nej | Nedslag den seneste time. API'et er åbent siden 2026; nøgle er valgfri |
-| Tog | Rejseplanens køreplan (GTFS) | nej | Tog, S-tog, metro og letbane, placeret efter køreplanen. Forsinkelser er ikke med. Med en nøgle til Rejseplanen API 2.0 (gratis, ikke-kommerciel, 50.000 kald/md.) bruges de rigtige positioner i stedet |
+| Tog | Rejseplanens køreplan (GTFS) | nej | Tog, S-tog, metro og letbane, placeret efter køreplanen, og banerne under dem. Forsinkelser er ikke med. Med en nøgle til Rejseplanen API 2.0 (gratis, ikke-kommerciel, 50.000 kald/md.) bruges de rigtige positioner i stedet |
 | Webcams | Autobahn + Windy + egen liste | gratis* | *Windy kræver nøgle; de tyske er fri |
 | Politi | Politi Update via Via Ritzau (RSS) | nej | Knappen **Politi**: sager fra alle 12 kredse de sidste 7 dage, fold ud for hele forløbet |
 | Strøm DK1/DK2 | Energi Data Service | nej | Produktion, CO₂, spotpris |
@@ -143,6 +143,9 @@ påkrævede.
 
 Kortets udsnit (Danmark + Nordtyskland) står i `server/bbox.js` og `public/app.js` — ret begge
 steder, hvis du vil dække et andet område.
+
+Banerne på kortet ligger i `public/rails.json`. Åbner der en ny bane, så hent køreplanen
+(<https://www.rejseplanen.info/labs/GTFS.zip>), og kør `node tools/rails.mjs GTFS.zip`.
 
 ## API-nøgler
 
@@ -250,7 +253,8 @@ kræves — appen gør det allerede i popups og i kortets hjørne.
 - Skibe: AISStream · skibsfotos fra Wikimedia Commons
 - Lufthavne: OurAirports (public domain) · METAR fra aviationweather.gov (NOAA)
 - Politi: Politi Update fra politikredsene, distribueret af Via Ritzau
-- Tog: Rejseplanen (køreplan fra Rejseplanen Labs)
+- Tog og baner: Rejseplanen (køreplan fra Rejseplanen Labs, CC BY 4.0). Banerne er forenklet ud fra
+  køreplanens ruter
 - Strøm: Energi Data Service (Energinet)
 - Kort: OpenFreeMap · © OpenMapTiles · © OpenStreetMap-bidragydere
 - Geokodning: Nominatim / Overpass (OpenStreetMap)
