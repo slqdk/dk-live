@@ -66,16 +66,19 @@ export class FlowLayer {
     document.addEventListener('visibilitychange', () => this.refresh());
   }
 
-  /** Has MapLibre 4.7 draw zoom 7 tiles below zoom 7 too: it picks tiles from the size the source gives. */
+  /**
+   * Has the map draw zoom 7 tiles below zoom 7 too: MapLibre picks its tiles from the size the source gives.
+   * The size on the screen is unchanged, and the lines get their width from the size each tile carries.
+   */
   finerTiles() {
-    const map = this.map, cache = map.style.sourceCaches.flow, add = cache._addTile;
-    Object.defineProperty(map.getSource('flow'), 'tileSize', { get: () => 512 / 2 ** Math.max(0, COARSEST - Math.floor(map.getZoom())) });
-    // The size on the screen is unchanged, and the lines get their width from this one.
-    cache._addTile = function (id) {
-      const tile = add.call(this, id);
-      tile.tileSize = 512 * id.overscaleFactor();
-      return tile;
-    };
+    const map = this.map;
+    Object.defineProperty(map.getSource('flow'), 'tileSize', {
+      get: () => 512 / 2 ** Math.max(0, COARSEST - Math.floor(map.getZoom())),
+      set() {}, // MapLibre writes the size back when the source is loaded
+    });
+    map.on('sourcedataloading', (e) => {
+      if (e.sourceId === 'flow' && e.tile) e.tile.tileSize = 512 * e.tile.tileID.overscaleFactor();
+    });
   }
 
   widthExpr(id) {
@@ -96,8 +99,7 @@ export class FlowLayer {
   refresh() {
     if (document.hidden || Date.now() - this.fetched < REFRESH_MS - 30_000) return;
     this.fetched = Date.now();
-    const cache = this.map.style.sourceCaches.flow;
-    for (const id of Object.keys(cache?._tiles ?? {})) cache._reloadTile(id, 'expired');
+    this.map.refreshTiles('flow');
   }
 
   setVisible(on) {
